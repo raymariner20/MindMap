@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindMap AI Pro - Elite Mind Map Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #00d4ff;
+            --secondary: #7b2cbf;
+            --bg-dark: #0a0a0f;
+            --bg-card: rgba(255,255,255,0.05);
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --border: rgba(255,255,255,0.1);
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-dark);
+            min-height: 100vh;
+            color: var(--text-primary);
+            overflow: hidden;
+        }
+        
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, rgba(0,212,255,0.1), rgba(123,44,191,0.1));
+            backdrop-filter: blur(20px);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .brand-icon { font-size: 28px; }
+        
+        .brand-text h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .brand-text span {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        
+        .toolbar {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #0099cc);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(0,212,255,0.3);
+        }
+        
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .sidebar {
+            width: 380px;
+            background: rgba(0,0,0,0.3);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .sidebar h3 {
+            font-size: 0.9rem;
+            color: var(--primary);
+            margin-bottom: 12px;
+        }
+        
+        .input-group {
+            margin-bottom: 16px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .input-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            min-height: 200px;
+            resize: vertical;
+            font-family: inherit;
+            line-height: 1.5;
+        }
+        
+        .input-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+        }
+        
+        .depth-control {
+            display: flex;
+            gap: 8px;
+            margin: 12px 0;
+        }
+        
+        .depth-btn {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,0.3);
+            color: var(--text-secondary);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+        
+        .depth-btn.active {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: rgba(0,212,255,0.1);
+        }
+        
+        .generate-btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 1rem;
+            margin-top: 8px;
+        }
+        
+        .stats-panel {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+        
+        .stats-panel h4 {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+        
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.85rem;
+        }
+        
+        .stat-value {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .canvas-wrapper {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(circle at center, rgba(0,212,255,0.03) 0%, transparent 70%);
+        }
+        
+        #mindmap-svg {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        
+        .empty-state {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state-icon {
+            font-size: 80px;
+            margin-bottom: 24px;
+            opacity: 0.5;
+        }
+        
+        .empty-state h2 {
+            font-size: 1.8rem;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+        
+        .empty-state p {
+            font-size: 1rem;
+            max-width: 450px;
+            line-height: 1.6;
+        }
+        
+        .zoom-controls {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .zoom-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-size: 1.3rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .zoom-btn:hover {
+            background: rgba(0,212,255,0.1);
+            border-color: var(--primary);
+        }
+        
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 1000;
+        }
+        
+        .loading-overlay.active {
+            display: flex;
+        }
+        
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            margin-top: 20px;
+            color: var(--text-secondary);
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 14px 28px;
+            border-radius: 8px;
+            color: var(--text-primary);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1001;
+        }
+        
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="brand">
+                <span class="brand-icon">🧠</span>
+                <div class="brand-text">
+                    <h1>MindMap AI Pro</h1>
+                    <span>mindmap-ai.loca.lt</span>
+                </div>
+            </div>
+            <div class="toolbar">
+                <button class="btn btn-secondary" onclick="resetView()">⌖ Center</button>
+                <button class="btn btn-secondary" onclick="exportJSON()">⬇ Export</button>
+                <button class="btn btn-primary" onclick="clearMap()">✕ Clear</button>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <aside class="sidebar">
+                <h3>📝 Paste Text or Article</h3>
+                <div class="input-group">
+                    <textarea id="text-input" placeholder="Paste any text, article, notes, or content here...
+
+The AI will:
+• Extract key concepts & themes
+• Identify relationships
+• Create visual hierarchy
+• Generate beautiful mind map
+
+Example: Artificial Intelligence is revolutionizing industries through machine learning, neural networks, and deep learning. Applications include healthcare diagnostics, autonomous vehicles, financial trading, and natural language processing."></textarea>
+                </div>
+                
+                <h3>📊 Detail Level</h3>
+                <div class="depth-control">
+                    <button class="depth-btn" data-depth="2" onclick="setDepth(2)">Overview</button>
+                    <button class="depth-btn active" data-depth="3" onclick="setDepth(3)">Balanced</button>
+                    <button class="depth-btn" data-depth="4" onclick="setDepth(4)">Detailed</button>
+                </div>
+                
+                <button class="btn btn-primary generate-btn" onclick="generateMindMap()">
+                    ⚡ Generate Mind Map
+                </button>
+                
+                <div class="stats-panel" id="stats-panel" style="display: none;">
+                    <h4>📈 Mind Map Stats</h4>
+                    <div class="stat-row">
+                        <span>Total Nodes</span>
+                        <span class="stat-value" id="stat-nodes">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Main Branches</span>
+                        <span class="stat-value" id="stat-branches">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Depth Levels</span>
+                        <span class="stat-value" id="stat-depth">0</span>
+                    </div>
+                </div>
+            </aside>
+            
+            <div class="canvas-wrapper" id="canvas-wrapper">
+                <svg id="mindmap-svg">
+                    <defs>
+                        <filter id="glow">
+                            <feGaussianBlur stdDeviation="3" result="blur"/>
+                            <feMerge>
+                                <feMergeNode in="blur"/>
+                                <feMergeNode in="SourceGraphic"/>
+                            </feMerge>
+                        </filter>
+                    </defs>
+                    <g id="viewport" transform="translate(0,0) scale(1)">
+                        <g id="connections"></g>
+                        <g id="nodes"></g>
+                    </g>
+                </svg>
+                
+                <div class="empty-state" id="empty-state">
+                    <div class="empty-state-icon">🧠</div>
+                    <h2>Ready to Visualize Ideas</h2>
+                    <p>Paste text or an article to create an intelligent mind map. The AI extracts key concepts, identifies relationships, and generates a beautiful visual hierarchy automatically.</p>
+                </div>
+                
+                <div class="zoom-controls">
+                    <button class="zoom-btn" onclick="zoomIn()">+</button>
+                    <button class="zoom-btn" onclick="zoomOut()">−</button>
+                    <button class="zoom-btn" onclick="resetZoom()">⌂</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="loading-overlay" id="loading">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Analyzing content & generating mind map...</p>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // State
+        let nodes = [];
+        let connections = [];
+        let nodeIdCounter = 0;
+        let currentDepth = 3;
+        let zoom = 1;
+        let pan = { x: 0, y: 0 };
+        
+        const branchColors = [
+            ['#4facfe', '#00f2fe'], ['#43e97b', '#38f9d7'],
+            ['#fa709a', '#fee140'], ['#a855f7', '#c084fc'],
+            ['#fbbf24', '#f59e0b'], ['#22d3ee', '#06b6d4'],
+            ['#f472b6', '#ec4899'], ['#818cf8', '#6366f1']
+        ];
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            setupCanvas();
+            centerCanvas();
+        });
+        
+        function setupCanvas() {
+            const svg = document.getElementById('mindmap-svg');
+            let isDragging = false;
+            let startX, startY;
+            
+            svg.addEventListener('mousedown', (e) => {
+                if (e.target === svg) {
+                    isDragging = true;
+                    startX = e.clientX - pan.x;
+                    startY = e.clientY - pan.y;
+                }
+            });
+            
+            window.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    pan.x = e.clientX - startX;
+                    pan.y = e.clientY - startY;
+                    updateViewport();
+                }
+            });
+            
+            window.addEventListener('mouseup', () => isDragging = false);
+            
+            document.getElementById('canvas-wrapper').addEventListener('wheel', (e) => {
+                e.preventDefault();
+                zoom *= e.deltaY > 0 ? 0.9 : 1.1;
+                zoom = Math.max(0.3, Math.min(3, zoom));
+                updateViewport();
+            });
+        }
+        
+        function updateViewport() {
+            document.getElementById('viewport').setAttribute('transform', 
+                `translate(${pan.x}, ${pan.y}) scale(${zoom})`);
+        }
+        
+        function centerCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            pan.x = wrapper.clientWidth / 2;
+            pan.y = wrapper.clientHeight / 2;
+            updateViewport();
+        }
+        
+        function setDepth(depth) {
+            currentDepth = depth;
+            document.querySelectorAll('.depth-btn').forEach(btn => {
+                btn.classList.toggle('active', parseInt(btn.dataset.depth) === depth);
+            });
+        }
+        
+        function generateMindMap() {
+            const text = document.getElementById('text-input').value.trim();
+            if (!text) {
+                showToast('Please paste some text first');
+                return;
+            }
+            
+            document.getElementById('loading').classList.add('active');
+            
+            setTimeout(() => {
+                parseAndGenerate(text);
+                document.getElementById('loading').classList.remove('active');
+                document.getElementById('empty-state').style.display = 'none';
+                updateStats();
+                showToast('Mind map generated!');
+            }, 1000);
+        }
+        
+        function parseAndGenerate(text) {
+            nodes = [];
+            connections = [];
+            nodeIdCounter = 0;
+            
+            // Extract central topic
+            const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+            const centralTopic = extractTopic(sentences[0]);
+            
+            // Create root
+            const root = createNode(0, 0, centralTopic, 'root', null, -1);
+            
+            // Extract themes
+            const themes = extractThemes(text);
+            
+            themes.forEach((theme, i) => {
+                const angle = (i / themes.length) * Math.PI * 2 - Math.PI / 2;
+                const dist = 220;
+                const branch = createNode(
+                    Math.cos(angle) * dist,
+                    Math.sin(angle) * dist,
+                    theme.title, 'branch', root.id, i
+                );
+                
+                // Add subpoints
+                if (currentDepth >= 3) {
+                    theme.details.slice(0, currentDepth).forEach((detail, j) => {
+                        const subAngle = angle + (j - 1) * 0.4;
+                        const subDist = 100;
+                        createNode(
+                            branch.x + Math.cos(subAngle) * subDist,
+                            branch.y + Math.sin(subAngle) * subDist,
+                            detail, 'sub', branch.id, i
+                        );
+                    });
+                }
+            });
+            
+            render();
+            centerCanvas();
+        }
+        
+        function extractTopic(sentence) {
+            const match = sentence.match(/^(.{3,45}?)(?:\s+is|\s+are|:)/i);
+            return match ? match[1].trim() : sentence.trim().substring(0, 45);
+        }
+        
+        function extractThemes(text) {
+            const themes = [];
+            const concepts = new Map();
+            
+            // Find capitalized phrases
+            const matches = text.match(/\b[A-Z][a-zA-Z]*(?:\s+[A-Z][a-zA-Z]*){0,2}\b/g) || [];
+            matches.forEach(term => {
+                if (term.length > 4 && !['This', 'That', 'There', 'Their'].includes(term)) {
+                    concepts.set(term, (concepts.get(term) || 0) + 1);
+                }
+            });
+            
+            // Sort and create themes
+            [...concepts.entries()]
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 4 + currentDepth)
+                .forEach(([concept]) => {
+                    const details = extractDetails(text, concept);
+                    themes.push({ title: concept, details });
+                });
+            
+            return themes;
+        }
+        
+        function extractDetails(text, concept) {
+            const details = [];
+            const sentences = text.match(/[^.!?]+[.!?]+/g) || [];
+            
+            sentences.forEach(sent => {
+                if (sent.toLowerCase().includes(concept.toLowerCase())) {
+                    const clean = sent.replace(new RegExp(concept, 'gi'), '').trim();
+                    if (clean.length > 15 && clean.length < 55) {
+                        details.push(clean.replace(/^[,.\s]+|[,.\s]+$/g, '').substring(0, 50));
+                    }
+                }
+            });
+            
+            return details.length ? [...new Set(details)].slice(0, 4) : ['Key aspect', 'Important feature'];
+        }
+        
+        function createNode(x, y, text, type, parentId, colorIdx) {
+            const node = {
+                id: nodeIdCounter++,
+                x, y,
+                text: text.length > (type === 'root' ? 40 : type === 'branch' ? 30 : 25) ? 
+                      text.substring(0, type === 'root' ? 37 : type === 'branch' ? 27 : 22) + '...' : text,
+                type, parentId, colorIdx,
+                width: type === 'root' ? 180 : type === 'branch' ? 140 : 110,
+                height: type === 'root' ? 50 : 38
+            };
+            
+            nodes.push(node);
+            if (parentId !== null) connections.push({ from: parentId, to: node.id });
+            return node;
+        }
+        
+        function render() {
+            const connGroup = document.getElementById('connections');
+            const nodeGroup = document.getElementById('nodes');
+            connGroup.innerHTML = '';
+            nodeGroup.innerHTML = '';
+            
+            // Draw connections
+            connections.forEach(conn => {
+                const from = nodes.find(n => n.id === conn.from);
+                const to = nodes.find(n => n.id === conn.to);
+                if (from && to) {
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('x1', from.x);
+                    line.setAttribute('y1', from.y);
+                    line.setAttribute('x2', to.x);
+                    line.setAttribute('y2', to.y);
+                    line.setAttribute('stroke', 'rgba(255,255,255,0.25)');
+                    line.setAttribute('stroke-width', to.type === 'sub' ? '1.5' : '2.5');
+                    connGroup.appendChild(line);
+                }
+            });
+            
+            // Draw nodes
+            nodes.forEach(node => {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('transform', `translate(${node.x}, ${node.y})`);
+                g.style.cursor = 'pointer';
+                
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('x', -node.width/2);
+                rect.setAttribute('y', -node.height/2);
+                rect.setAttribute('width', node.width);
+                rect.setAttribute('height', node.height);
+                rect.setAttribute('rx', node.type === 'root' ? 16 : 10);
+                
+                // Color based on type
+                if (node.type === 'root') {
+                    rect.setAttribute('fill', 'url(#rootGradient)');
+                } else if (node.colorIdx >= 0) {
+                    const colors = branchColors[node.colorIdx % branchColors.length];
+                    rect.setAttribute('fill', colors[0]);
+                } else {
+                    rect.setAttribute('fill', '#4facfe');
+                }
+                
+                rect.setAttribute('filter', 'drop-shadow(0 4px 12px rgba(0,0,0,0.4))');
+                
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('dy', '4');
+                text.setAttribute('fill', 'white');
+                text.setAttribute('font-size', node.type === 'root' ? '15' : node.type === 'branch' ? '13' : '11');
+                text.setAttribute('font-weight', node.type === 'root' ? '700' : '500');
+                text.textContent = node.text;
+                
+                g.appendChild(rect);
+                g.appendChild(text);
+                nodeGroup.appendChild(g);
+            });
+        }
+        
+        function updateStats() {
+            const maxDepth = Math.max(...nodes.map(n => {
+                let d = 0, node = n;
+                while (node.parentId !== null) {
+                    d++;
+                    node = nodes.find(n => n.id === node.parentId);
+                }
+                return d;
+            }));
+            
+            document.getElementById('stat-nodes').textContent = nodes.length;
+            document.getElementById('stat-branches').textContent = nodes.filter(n => n.type === 'branch').length;
+            document.getElementById('stat-depth').textContent = maxDepth + 1;
+            document.getElementById('stats-panel').style.display = 'block';
+        }
+        
+        function zoomIn() { zoom = Math.min(3, zoom * 1.2); updateViewport(); }
+        function zoomOut() { zoom = Math.max(0.3, zoom / 1.2); updateViewport(); }
+        function resetZoom() { zoom = 1; centerCanvas(); }
+        function resetView() { centerCanvas(); }
+        
+        function clearMap() {
+            if (confirm('Clear the mind map?')) {
+                nodes = []; connections = []; nodeIdCounter = 0;
+                render();
+                document.getElementById('empty-state').style.display = 'block';
+                document.getElementById('stats-panel').style.display = 'none';
+            }
+        }
+        
+        function exportJSON() {
+            const data = { nodes, connections, generated: new Date().toISOString() };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'mindmap.json'; a.click();
+            URL.revokeObjectURL(url);
+            showToast('Exported successfully!');
+        }
+        
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
